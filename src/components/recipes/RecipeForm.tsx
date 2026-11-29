@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { RecipeResponse } from '@sasona/shared'
+import type { RecipeDraft, RecipeResponse } from '@sasona/shared'
 import { CATEGORIES } from '@sasona/shared'
 import { api } from '../../api/client'
 import Button from '../ui/Button'
@@ -9,6 +9,7 @@ import ImageUpload from './ImageUpload'
 import IngredientInput from './IngredientInput'
 import StepInput from './StepInput'
 import DifficultyIndicator from './DifficultyIndicator'
+import RecipeDictation from './RecipeDictation'
 import styles from './RecipeForm.module.css'
 
 interface Ingredient {
@@ -46,6 +47,18 @@ export default function RecipeForm({ recipe }: RecipeFormProps) {
   const [steps, setSteps] = useState<Step[]>(
     recipe?.steps.map(s => ({ description: s.description })) ?? [{ description: '' }],
   )
+
+  // Solo pisa lo que se dictó: el resto del formulario queda como estaba.
+  function applyDraft(draft: RecipeDraft) {
+    setError('')
+    if (draft.name) setName(draft.name)
+    if (draft.category) setCategory(draft.category)
+    if (draft.difficulty) setDifficulty(draft.difficulty)
+    if (draft.servings) setServings(draft.servings.toString())
+    if (draft.prepTime) setPrepTime(draft.prepTime.toString())
+    if (draft.ingredients.length) setIngredients(draft.ingredients)
+    if (draft.steps.length) setSteps(draft.steps)
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -92,6 +105,8 @@ export default function RecipeForm({ recipe }: RecipeFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className={styles.form}>
+      {!isEdit && <RecipeDictation onDraft={applyDraft} />}
+
       {error && <div className={styles.errorBanner}>{error}</div>}
 
       <Input

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CATEGORIES } from './categories.js';
 
 export const registerSchema = z.object({
   email: z.string().email('Email inválido'),
@@ -133,6 +134,30 @@ export const analyzeMealResponseSchema = z.object({
   protein: z.number(),
   fat: z.number(),
   carbs: z.number(),
+});
+
+// WAV de hasta 8 MiB (límite de la transcripción) en base64.
+export const recipeFromAudioRequestSchema = z.object({
+  audioBase64: z.string().min(1, 'Audio requerido').max(11_200_000, 'El audio es demasiado largo'),
+});
+
+// Borrador que arma la IA a partir del dictado: lo que no se dijo (o vino mal) queda vacío.
+const optionalText = z.string().trim().catch('');
+const optionalCount = z.coerce.number().int().min(1).nullable().catch(null);
+
+export const recipeDraftSchema = z.object({
+  name: optionalText,
+  category: z.enum(CATEGORIES).nullable().catch(null),
+  difficulty: z.coerce.number().int().min(1).max(5).nullable().catch(null),
+  servings: optionalCount,
+  prepTime: optionalCount,
+  ingredients: z.array(z.object({
+    name: optionalText,
+    // El modelo a veces manda la cantidad como número.
+    quantity: z.coerce.string().trim().catch(''),
+    unit: optionalText,
+  })).catch([]),
+  steps: z.array(z.object({ description: optionalText })).catch([]),
 });
 
 export const createNutritionLogSchema = z.object({

@@ -21,3 +21,5 @@ export const loginLimit = { rateLimit: { max: 20, timeWindow: '15 minutes' } };
 // Endpoints que consumen la cuota de Gemini: 30 por hora por usuario *y por endpoint*
 // (cada ruta tiene su propio contador, así que el total máximo es 30 × cantidad de endpoints).
 export const geminiLimit = { rateLimit: { max: 30, timeWindow: '1 hour', keyGenerator: userOrIpKey } };
+// Dictado de recetas: cada uso paga una transcripción y una interpretación en DeepSeek.
+export const dictationLimit = { rateLimit: { max: 20, timeWindow: '1 hour', keyGenerator: userOrIpKey } };

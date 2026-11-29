@@ -3,6 +3,7 @@ import type {
   FamilyGroup, GroupMessage, ShoppingList, ShoppingListDetail,
   SavedRecipe, MealPlan, SwipeSessionStatus, SwipeLikeResult,
   RecognizeIngredientsResponse, AnalyzeMealResponse, NutritionLogEntry,
+  RecipeFromAudioResponse,
 } from '@sasona/shared'
 
 const API_ORIGIN = import.meta.env.VITE_API_BASE_URL || ''
@@ -84,6 +85,9 @@ export const api = {
 
   recognizeIngredients: (imageBase64: string) =>
     request<RecognizeIngredientsResponse>('/recipes/recognize-ingredients', { method: 'POST', body: JSON.stringify({ imageBase64 }) }),
+
+  recipeFromAudio: (audioBase64: string) =>
+    request<RecipeFromAudioResponse>('/recipes/from-audio', { method: 'POST', body: JSON.stringify({ audioBase64 }) }),
 
   // Groups
   createGroup: (name: string) =>

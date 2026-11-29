@@ -213,6 +213,21 @@ export interface AnalyzeMealResponse {
   carbs: number;
 }
 
+export interface RecipeDraft {
+  name: string;
+  category: string | null;
+  difficulty: number | null;
+  servings: number | null;
+  prepTime: number | null;
+  ingredients: { name: string; quantity: string; unit: string }[];
+  steps: { description: string }[];
+}
+
+export interface RecipeFromAudioResponse {
+  transcript: string;
+  recipe: RecipeDraft;
+}
+
 export interface NutritionLogEntry extends ImageInfo {
   id: number;
   imageUrl: string | null;

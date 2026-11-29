@@ -12,6 +12,7 @@ import { mealPlanRoutes } from './routes/mealPlans.js';
 import { swipeSessionRoutes } from './routes/swipeSessions.js';
 import { ingredientRecognitionRoutes } from './routes/ingredientRecognition.js';
 import { nutritionRoutes } from './routes/nutrition.js';
+import { recipeDictationRoutes } from './routes/recipeDictation.js';
 import { attachImageInfo } from './services/imageInfo.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -92,6 +93,7 @@ mealPlanRoutes(app);
 swipeSessionRoutes(app);
 ingredientRecognitionRoutes(app);
 nutritionRoutes(app);
+recipeDictationRoutes(app);
 
 if (existsSync(DIST_DIR)) {
   await app.register(fastifyStatic, {

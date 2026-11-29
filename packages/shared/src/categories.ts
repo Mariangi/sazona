@@ -15,3 +15,18 @@ export const CATEGORIES = [
 ] as const
 
 export type Category = (typeof CATEGORIES)[number]
+
+export const UNITS = [
+  'unid',
+  'ml',
+  'l',
+  'g',
+  'kg',
+  'cucharadita',
+  'cucharada',
+  'pizca',
+  'taza',
+  'a gusto',
+] as const
+
+export type Unit = (typeof UNITS)[number]

@@ -1,3 +1,4 @@
+import { UNITS } from '@sasona/shared'
 import styles from './IngredientInput.module.css'
 
 interface Ingredient {
@@ -57,16 +58,10 @@ export default function IngredientInput({ ingredients, onChange }: IngredientInp
             value={ing.unit}
             onChange={(e) => update(i, 'unit', e.target.value)}
           >
-            <option value="unid">unid</option>
-            <option value="ml">ml</option>
-            <option value="l">l</option>
-            <option value="g">g</option>
-            <option value="kg">kg</option>
-            <option value="cucharadita">cucharadita</option>
-            <option value="cucharada">cucharada</option>
-            <option value="pizca">pizca</option>
-            <option value="taza">taza</option>
-            <option value="a gusto">a gusto</option>
+            <option value="">—</option>
+            {UNITS.map((unit) => (
+              <option key={unit} value={unit}>{unit}</option>
+            ))}
           </select>
           <button
             type="button"

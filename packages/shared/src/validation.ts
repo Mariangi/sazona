@@ -170,6 +170,24 @@ export const createNutritionLogSchema = z.object({
   carbs: z.coerce.number(),
 });
 
+const macroGoal = z
+  .number({ invalid_type_error: 'Los macros tienen que ser números' })
+  .int('Usá números enteros para los macros')
+  .min(1, 'Cada macro tiene que ser al menos 1 g (o dejalo vacío)')
+  .max(2000, 'Cada macro puede ser como máximo 2000 g')
+  .nullable();
+
+export const nutritionGoalSchema = z.object({
+  calories: z
+    .number({ invalid_type_error: 'Ingresá las calorías diarias' })
+    .int('Usá un número entero de calorías')
+    .min(500, 'El objetivo tiene que ser de al menos 500 kcal')
+    .max(10000, 'El objetivo puede ser de hasta 10000 kcal'),
+  protein: macroGoal,
+  fat: macroGoal,
+  carbs: macroGoal,
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type CreateRecipeInput = z.infer<typeof createRecipeSchema>;
@@ -180,3 +198,4 @@ export type SubmitSwipeLikeInput = z.infer<typeof submitSwipeLikeSchema>;
 export type RecognizeIngredientsInput = z.infer<typeof recognizeIngredientsRequestSchema>;
 export type AnalyzeMealInput = z.infer<typeof analyzeMealRequestSchema>;
 export type CreateNutritionLogInput = z.infer<typeof createNutritionLogSchema>;
+export type NutritionGoalInput = z.infer<typeof nutritionGoalSchema>;

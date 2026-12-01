@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { MealPlanEntry, NutritionLogEntry, ShoppingList } from "@sasona/shared";
+import type { MealPlanEntry, NutritionGoal, NutritionLogEntry, ShoppingList } from "@sasona/shared";
 import { useAuth } from "../hooks/useAuth";
 import { api } from "../api/client";
+import { formatAmount, isToday, progressPercent, sumMacros } from "../utils/nutrition";
 import {
   NavCalendar,
   NavCart,
@@ -32,10 +33,6 @@ function mondayOf(d: Date): string {
   return date.toISOString().split("T")[0];
 }
 
-function isToday(iso: string): boolean {
-  return new Date(iso).toDateString() === new Date().toDateString();
-}
-
 const modes: { to: string; title: string; desc: string; icon: ReactNode; featured?: boolean }[] = [
   { to: "/random-dinner", title: "Sorpresa", desc: "Que elija la suerte", icon: <NavDice size={28} />, featured: true },
   { to: "/swipe", title: "Antojo", desc: "Deslizá y elegí", icon: <NavHeart size={28} /> },
@@ -49,7 +46,9 @@ export default function DashboardPage() {
   const [query, setQuery] = useState("");
   const [todayMeals, setTodayMeals] = useState<MealPlanEntry[] | null>(null);
   const [shopping, setShopping] = useState<ShoppingList | null | undefined>(undefined);
-  const [nutritionToday, setNutritionToday] = useState<number | null>(null);
+  const [todayLogs, setTodayLogs] = useState<NutritionLogEntry[] | null>(null);
+  const [logsFailed, setLogsFailed] = useState(false);
+  const [nutritionGoal, setNutritionGoal] = useState<NutritionGoal | null>(null);
 
   useEffect(() => {
     // Cada resumen se carga por separado: si uno falla, el resto del inicio sigue funcionando.
@@ -76,8 +75,12 @@ export default function DashboardPage() {
       .catch(() => setShopping(null));
 
     api.getNutritionLogs()
-      .then((logs: NutritionLogEntry[]) => setNutritionToday(logs.filter((l) => isToday(l.createdAt)).length))
-      .catch(() => setNutritionToday(0));
+      .then((logs) => setTodayLogs(logs.filter((l) => isToday(l.createdAt))))
+      .catch(() => setLogsFailed(true));
+
+    api.getNutritionGoal()
+      .then((res) => setNutritionGoal(res.goal))
+      .catch(() => setNutritionGoal(null));
   }, []);
 
   function onSearch(e: FormEvent) {
@@ -88,6 +91,7 @@ export default function DashboardPage() {
 
   const firstName = user?.username?.split(" ")[0];
   const hasDinner = todayMeals?.some((m) => m.mealType === "dinner");
+  const todayCalories = todayLogs ? sumMacros(todayLogs).calories : 0;
 
   return (
     <div className={styles.container}>
@@ -177,13 +181,32 @@ export default function DashboardPage() {
           </Link>
           <Link to="/nutrition" className={styles.weekCard}>
             <span className={styles.weekHead}><NavLeaf size={20} />Nutrición</span>
-            <span className={styles.weekText}>
-              {nutritionToday === null
-                ? "Cargando…"
-                : nutritionToday === 0
-                  ? "Anotá tu primera comida de hoy"
-                  : `${nutritionToday} ${nutritionToday === 1 ? "comida anotada" : "comidas anotadas"} hoy`}
-            </span>
+            {todayLogs && nutritionGoal ? (
+              <>
+                <span
+                  className={styles.progress}
+                  role="progressbar"
+                  aria-label="Calorías de hoy"
+                  aria-valuemin={0}
+                  aria-valuemax={nutritionGoal.calories}
+                  aria-valuenow={Math.min(todayCalories, nutritionGoal.calories)}
+                  aria-valuetext={`${todayCalories} de ${nutritionGoal.calories} kcal`}
+                >
+                  <span style={{ width: `${progressPercent(todayCalories, nutritionGoal.calories)}%` }} />
+                </span>
+                <span className={styles.weekText}>
+                  {formatAmount(todayCalories)} de {formatAmount(nutritionGoal.calories)} kcal hoy
+                </span>
+              </>
+            ) : (
+              <span className={styles.weekText}>
+                {!todayLogs && !logsFailed
+                  ? "Cargando…"
+                  : !todayLogs?.length
+                    ? "Anotá tu primera comida de hoy"
+                    : `${todayLogs.length} ${todayLogs.length === 1 ? "comida anotada" : "comidas anotadas"} hoy`}
+              </span>
+            )}
           </Link>
         </div>
       </section>

@@ -3,7 +3,7 @@ import type {
   FamilyGroup, GroupMessage, ShoppingList, ShoppingListDetail,
   SavedRecipe, MealPlan, SwipeSessionStatus, SwipeLikeResult,
   RecognizeIngredientsResponse, AnalyzeMealResponse, NutritionLogEntry,
-  RecipeFromAudioResponse,
+  RecipeFromAudioResponse, NutritionGoal, NutritionGoalResponse,
 } from '@sasona/shared'
 
 const API_ORIGIN = import.meta.env.VITE_API_BASE_URL || ''
@@ -215,6 +215,15 @@ export const api = {
 
   analyzeMealText: (text: string) =>
     request<AnalyzeMealResponse>('/nutrition/analyze-text', { method: 'POST', body: JSON.stringify({ text }) }),
+
+  getNutritionGoal: () =>
+    request<NutritionGoalResponse>('/nutrition/goal'),
+
+  saveNutritionGoal: (goal: NutritionGoal) =>
+    request<NutritionGoalResponse>('/nutrition/goal', { method: 'PUT', body: JSON.stringify(goal) }),
+
+  deleteNutritionGoal: () =>
+    request<NutritionGoalResponse>('/nutrition/goal', { method: 'DELETE' }),
 
   getNutritionLogs: () =>
     request<NutritionLogEntry[]>('/nutrition/logs'),

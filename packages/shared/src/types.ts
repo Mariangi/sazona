@@ -239,3 +239,15 @@ export interface NutritionLogEntry extends ImageInfo {
   carbs: number;
   createdAt: string;
 }
+
+/** Objetivo diario. Las calorías son obligatorias; cada macro (en gramos) es opcional. */
+export interface NutritionGoal {
+  calories: number;
+  protein: number | null;
+  fat: number | null;
+  carbs: number | null;
+}
+
+export interface NutritionGoalResponse {
+  goal: NutritionGoal | null;
+}

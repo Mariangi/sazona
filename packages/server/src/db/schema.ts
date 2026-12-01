@@ -156,3 +156,12 @@ export const nutritionLogs = sqliteTable('nutrition_logs', {
   carbs: real('carbs').notNull(),
   createdAt: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
 });
+
+export const nutritionGoals = sqliteTable('nutrition_goals', {
+  userId: integer('user_id').primaryKey().references(() => users.id),
+  calories: integer('calories').notNull(),
+  protein: integer('protein'),
+  fat: integer('fat'),
+  carbs: integer('carbs'),
+  updatedAt: text('updated_at').notNull().$defaultFn(() => new Date().toISOString()),
+});

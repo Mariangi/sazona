@@ -1,21 +1,20 @@
 import { useEffect, useState } from 'react'
-import type { AnalyzeMealResponse, NutritionLogEntry } from '@sasona/shared'
+import type { AnalyzeMealResponse, NutritionGoal, NutritionLogEntry } from '@sasona/shared'
 import { api, thumbSrc } from '../api/client'
 import Button from '../components/ui/Button'
 import MealCapture from '../components/nutrition/MealCapture'
 import MealTextInput from '../components/nutrition/MealTextInput'
+import DailySummary from '../components/nutrition/DailySummary'
 import { TrashIcon } from '../components/ui/Icons'
+import { isToday, sumMacros } from '../utils/nutrition'
 import styles from './NutritionPage.module.css'
-
-function isToday(iso: string) {
-  const d = new Date(iso)
-  const now = new Date()
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
-}
 
 export default function NutritionPage() {
   const [logs, setLogs] = useState<NutritionLogEntry[]>([])
   const [loadingLogs, setLoadingLogs] = useState(true)
+  const [logsLoaded, setLogsLoaded] = useState(false)
+  // undefined: todavía no se sabe si hay objetivo (cargando o falló), así no se ofrece crear uno encima.
+  const [goal, setGoal] = useState<NutritionGoal | null | undefined>(undefined)
   const [pendingImage, setPendingImage] = useState<string | null>(null)
   const [draft, setDraft] = useState<AnalyzeMealResponse | null>(null)
   const [saving, setSaving] = useState(false)
@@ -23,6 +22,9 @@ export default function NutritionPage() {
 
   useEffect(() => {
     loadLogs()
+    api.getNutritionGoal()
+      .then((res) => setGoal(res.goal))
+      .catch(() => setError('No se pudo cargar tu objetivo nutricional'))
   }, [])
 
   async function loadLogs() {
@@ -30,6 +32,7 @@ export default function NutritionPage() {
     try {
       const data = await api.getNutritionLogs()
       setLogs(data)
+      setLogsLoaded(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cargar el historial')
     } finally {
@@ -81,6 +84,16 @@ export default function NutritionPage() {
     }
   }
 
+  async function handleSaveGoal(next: NutritionGoal) {
+    const res = await api.saveNutritionGoal(next)
+    setGoal(res.goal)
+  }
+
+  async function handleDeleteGoal() {
+    const res = await api.deleteNutritionGoal()
+    setGoal(res.goal)
+  }
+
   async function handleDelete(id: number) {
     const previous = logs
     setLogs(logs.filter(l => l.id !== id))
@@ -93,15 +106,7 @@ export default function NutritionPage() {
   }
 
   const todayLogs = logs.filter(l => isToday(l.createdAt))
-  const todayTotals = todayLogs.reduce(
-    (acc, l) => ({
-      calories: acc.calories + l.calories,
-      protein: acc.protein + l.protein,
-      fat: acc.fat + l.fat,
-      carbs: acc.carbs + l.carbs,
-    }),
-    { calories: 0, protein: 0, fat: 0, carbs: 0 }
-  )
+  const showSummary = logsLoaded && (todayLogs.length > 0 || goal !== undefined)
 
   return (
     <div className={styles.container}>
@@ -197,28 +202,13 @@ export default function NutritionPage() {
         )}
       </div>
 
-      {todayLogs.length > 0 && (
-        <div className={styles.totalsCard}>
-          <h3 className={styles.totalsTitle}>Hoy</h3>
-          <div className={styles.totalsGrid}>
-            <div className={styles.totalItem}>
-              <span className={styles.totalValue}>{Math.round(todayTotals.calories)}</span>
-              <span className={styles.totalLabel}>Calorías</span>
-            </div>
-            <div className={styles.totalItem}>
-              <span className={styles.totalValue}>{Math.round(todayTotals.protein)}g</span>
-              <span className={styles.totalLabel}>Proteínas</span>
-            </div>
-            <div className={styles.totalItem}>
-              <span className={styles.totalValue}>{Math.round(todayTotals.fat)}g</span>
-              <span className={styles.totalLabel}>Grasas</span>
-            </div>
-            <div className={styles.totalItem}>
-              <span className={styles.totalValue}>{Math.round(todayTotals.carbs)}g</span>
-              <span className={styles.totalLabel}>Carbohidratos</span>
-            </div>
-          </div>
-        </div>
+      {showSummary && (
+        <DailySummary
+          totals={sumMacros(todayLogs)}
+          goal={goal}
+          onSave={handleSaveGoal}
+          onDelete={handleDeleteGoal}
+        />
       )}
 
       <div className={styles.history}>

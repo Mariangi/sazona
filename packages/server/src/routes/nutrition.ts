@@ -3,7 +3,7 @@ import { db, schema } from '../db/index.js';
 import { saveImageFromDataUri } from '../services/images.js';
 import { authMiddleware } from '../auth/middleware.js';
 import { geminiLimit } from '../auth/rateLimits.js';
-import { analyzeMealRequestSchema, analyzeMealTextRequestSchema, createNutritionLogSchema } from '@sasona/shared';
+import { analyzeMealRequestSchema, analyzeMealTextRequestSchema, createNutritionLogSchema, nutritionGoalSchema } from '@sasona/shared';
 import { analyzeMealFromText, DeepSeekNotConfiguredError, NoFoodError } from '../services/nutritionText.js';
 import { analyzeMealFromImage, GeminiNotConfiguredError, GeminiRecognitionError } from '../services/nutritionAnalysis.js';
 import { eq, desc, and } from 'drizzle-orm';
@@ -58,6 +58,43 @@ export function nutritionRoutes(app: FastifyInstance) {
       request.log.warn(err, 'Fallo al analizar el texto');
       return reply.status(502).send({ message: 'No se pudo analizar el texto, intentá de nuevo', statusCode: 502 });
     }
+  });
+
+  app.get('/api/nutrition/goal', { preHandler: authMiddleware }, async (request) => {
+    const { userId } = (request as any).user;
+
+    const row = db.select().from(schema.nutritionGoals)
+      .where(eq(schema.nutritionGoals.userId, userId))
+      .get();
+
+    return {
+      goal: row ? { calories: row.calories, protein: row.protein, fat: row.fat, carbs: row.carbs } : null,
+    };
+  });
+
+  app.put('/api/nutrition/goal', { preHandler: authMiddleware }, async (request, reply) => {
+    const parsed = nutritionGoalSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ message: parsed.error.errors[0].message, statusCode: 400 });
+    }
+
+    const { userId } = (request as any).user;
+    const values = { ...parsed.data, updatedAt: new Date().toISOString() };
+
+    db.insert(schema.nutritionGoals)
+      .values({ userId, ...values })
+      .onConflictDoUpdate({ target: schema.nutritionGoals.userId, set: values })
+      .run();
+
+    return { goal: parsed.data };
+  });
+
+  app.delete('/api/nutrition/goal', { preHandler: authMiddleware }, async (request) => {
+    const { userId } = (request as any).user;
+
+    db.delete(schema.nutritionGoals).where(eq(schema.nutritionGoals.userId, userId)).run();
+
+    return { goal: null };
   });
 
   app.get('/api/nutrition/logs', { preHandler: authMiddleware }, async (request) => {
